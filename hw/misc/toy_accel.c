@@ -4,12 +4,15 @@
 #include "exec/address-spaces.h"
 #include "qemu/module.h"
 
+#define TYPE_TOY_ACCEL "toy-accel"
+OBJECT_DECLARE_SIMPLE_TYPE(ToyAccelState, TOY_ACCEL)
+
 #define REG_BUF_ADDR   0x00
 #define REG_LEN        0x08
 #define REG_DOORBELL   0x10
 #define REG_STATUS     0x18
 
-typedef struct ToyAccelState {
+struct ToyAccelState {
     SysBusDevice parent_obj;
 
     MemoryRegion mmio;
@@ -18,7 +21,7 @@ typedef struct ToyAccelState {
     uint64_t buf_addr;
     uint64_t len;
     uint32_t status;
-} ToyAccelState;
+};
 
 static void toy_exec(ToyAccelState *s)
 {
@@ -79,18 +82,26 @@ static const MemoryRegionOps toy_ops = {
 
 static void toy_init(Object *obj)
 {
-    ToyAccelState *s = (ToyAccelState *)obj;
+    ToyAccelState *s = TOY_ACCEL(obj);
 
-    memory_region_init_io(&s->mmio, obj, &toy_ops, s, "toy-accel", 0x1000);
+    memory_region_init_io(&s->mmio, obj, &toy_ops, s, TYPE_TOY_ACCEL, 0x1000);
     sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->mmio);
     sysbus_init_irq(SYS_BUS_DEVICE(obj), &s->irq);
 }
 
+static void toy_class_init(ObjectClass *klass, void *data)
+{
+    DeviceClass *dc = DEVICE_CLASS(klass);
+
+    dc->desc = "Toy accelerator";
+}
+
 static const TypeInfo toy_info = {
-    .name          = "toy-accel",
+    .name          = TYPE_TOY_ACCEL,
     .parent        = TYPE_SYS_BUS_DEVICE,
     .instance_size = sizeof(ToyAccelState),
     .instance_init = toy_init,
+    .class_init    = toy_class_init,
 };
 
 static void toy_register_types(void)
